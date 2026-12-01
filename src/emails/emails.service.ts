@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 import { TemplatesService } from '../templates/templates.service.js';
@@ -6,10 +6,12 @@ import { ContactsService } from '../contacts/contacts.service.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Email } from './emails.entity.js';
 import { Repository } from 'typeorm';
+import { CreateEmailDto } from './dto/create-email.dto.js';
 
 @Injectable()
 export class EmailsService implements OnModuleInit {
     private transporter: Transporter;
+    private readonly logger = new Logger(EmailsService.name);
 
     constructor(
         private readonly templatesService: TemplatesService,
@@ -91,7 +93,7 @@ export class EmailsService implements OnModuleInit {
         return email;
     }
 
-    async create(email: { templateId: number, contactId: number }) {
+    async create(email: CreateEmailDto) {
         // 404 if template or contact does not exist
         const template = await this.templatesService.findOne(email.templateId);
         const contact = await this.contactsService.findOne(email.contactId);
@@ -113,11 +115,16 @@ export class EmailsService implements OnModuleInit {
                 subject: newEmail.subject,
                 text: newEmail.body,
             })
-            console.log(nodemailer.getTestMessageUrl(info));
+            // console.log(nodemailer.getTestMessageUrl(info));
+            this.logger.log(`Sent to ${contact.email}, preview: ${nodemailer.getTestMessageUrl(info)}`);
         } catch (err) {
             newEmail.status = 'failed';
             newEmail.error = err instanceof Error ? err.message : String(err);
-            console.error(err);
+            // console.error(err);
+            this.logger.error(
+              `Failed to send email to ${contact.email}: ${newEmail.error}`,
+              err instanceof Error ? err.stack : undefined,
+            );
         }
 
         return this.emailsRepository.save(newEmail);
