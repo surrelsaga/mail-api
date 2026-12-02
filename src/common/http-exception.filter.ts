@@ -23,28 +23,38 @@
 */
 
 
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from "@nestjs/common";
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from "@nestjs/common";
 import type { Request, Response } from "express";
 
 @Catch(HttpException)
 export class HttpExceptionFilter implements ExceptionFilter {
-    catch(exception: HttpException, host: ArgumentsHost) {
-        // host gives access to the underlying express req/res
-        const ctx = host.switchToHttp();
-        const request = ctx.getRequest<Request>();
-        const response = ctx.getResponse<Response>();
+  private readonly logger = new Logger(HttpExceptionFilter.name);
 
-        const status = exception.getStatus();
+  catch(exception: HttpException, host: ArgumentsHost) {
+      // host gives access to the underlying express req/res
+      const ctx = host.switchToHttp();
+      const request = ctx.getRequest<Request>();
+      const response = ctx.getResponse<Response>();
 
-        // getResponse() is a string, or an object whose message is a string or string[]
-        const body = exception.getResponse();
-        const message = typeof body === 'string' ? body : (body as { message: string | string[] }).message;
+      const status = exception.getStatus();
 
-        response.status(status).json({
-            statusCode: status,
-            message: Array.isArray(message) ? message : [message],
-            path: request.url,
-            timestamp: new Date().toISOString(),
-        });
-    }
+      // getResponse() is a string, or an object whose message is a string or string[]
+      const body = exception.getResponse();
+      const message = typeof body === 'string' ? body : (body as { message: string | string[] }).message;
+
+      response.status(status).json({
+          statusCode: status,
+          message: Array.isArray(message) ? message : [message],
+          path: request.url,
+          timestamp: new Date().toISOString(),
+      });
+
+      // internal server nest logging
+      if (status >= 500) {
+        this.logger.error(`${request.method} ${request.url} -> ${status} ${message}`);
+      } else {
+        this.logger.warn(`${request.method} ${request.url} -> ${status} ${message}`);
+      }
+
+  }
 }

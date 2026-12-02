@@ -4,7 +4,9 @@ import { ValidationPipe } from '@nestjs/common';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    logger: ['error', 'warn'],
+  });
 
   // to enforce the DTO shape on the JSON received from client (POST)
   // whitelist: true -> removes any field that has no decorator in the DTO
