@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Template } from './templates.entity.js';
 import { QueryFailedError, Repository } from 'typeorm';
@@ -7,6 +7,8 @@ import { UpdateTemplateDto } from './dto/update-template.dto.js';
 
 @Injectable()
 export class TemplatesService {
+    private readonly logger = new Logger(TemplatesService.name);
+  
     // inject Templates repository: table in the remote DB
     constructor(
         @InjectRepository(Template)
@@ -25,10 +27,14 @@ export class TemplatesService {
         return template;
     }
 
-    create(createTemplateDto: CreateTemplateDto) {
+    async create(createTemplateDto: CreateTemplateDto) {
         const newTemplate = this.templatesRepository.create(createTemplateDto);
 
-        return this.templatesRepository.save(newTemplate);
+        const saved = await this.templatesRepository.save(newTemplate);
+
+        this.logger.log(`Created template ${saved.id}`);
+
+        return saved;
     }
 
     async update(id: number, updateTemplateDto: UpdateTemplateDto) {
@@ -38,6 +44,8 @@ export class TemplatesService {
             id,
             updateTemplateDto,
         );
+
+        this.logger.log(`Updated template ${id}`);
 
         // return the UPDATED version
         return this.findOne(id);
@@ -55,6 +63,8 @@ export class TemplatesService {
 
             throw err;
         }
+
+        this.logger.log(`Deleted template ${id}`);
 
         return removedTemplate;
     }

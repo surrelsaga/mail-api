@@ -5,7 +5,7 @@ import { HttpExceptionFilter } from './common/http-exception.filter.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
-    logger: ['error', 'warn'],
+    logger: ['error', 'warn', 'log'],
   });
 
   // to enforce the DTO shape on the JSON received from client (POST)
